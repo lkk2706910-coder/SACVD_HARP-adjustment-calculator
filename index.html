@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HARP Adjustment Calculator</title>
+    <style>
+        :root {
+            --bg-color: #f4f4f9;
+            --card-bg: #ffffff;
+            --primary-color: #007bff;
+            --border-color: #ddd;
+            --text-color: #333;
+            --pass-color: #007bff; /* Blue */
+            --fail-color: #dc3545; /* Red */
+            --warn-color: #e67e22; /* Orange */
+            --skip-color: #aaa;    /* Gray */
+        }
+
+        body {
+            font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            padding: 20px;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 850px;
+            background-color: var(--card-bg);
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            border-radius: 8px;
+        }
+
+        h2 { text-align: center; margin-bottom: 20px; color: #444; }
+
+        fieldset {
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            margin-bottom: 15px;
+            padding: 15px;
+        }
+
+        legend { font-weight: bold; color: #555; padding: 0 5px; }
+
+        .grid-4-col {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr 1fr 1fr;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .grid-3-col {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr 1fr;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .header-label { font-weight: bold; text-align: center; font-size: 0.9em; color: #666; }
+        .row-label { font-weight: bold; font-size: 0.95em; }
+
+        input[type="number"] {
+            width: 100%; padding: 8px; border: 1px solid #ccc;
+            border-radius: 4px; box-sizing: border-box;
+        }
+        input:focus { border-color: var(--primary-color); outline: none; }
+
+        button {
+            width: 100%; padding: 12px; background-color: var(--primary-color);
+            color: white; border: none; border-radius: 5px; font-size: 16px;
+            cursor: pointer; transition: background 0.3s;
+        }
+        button:hover { background-color: #0056b3; }
+
+        #result-area {
+            background-color: #1e1e1e; color: #f0f0f0; padding: 15px;
+            border-radius: 5px; font-family: 'Consolas', 'Monaco', monospace;
+            white-space: pre-wrap; min-height: 300px; overflow-x: auto; line-height: 1.4;
+        }
+
+        .res-header { background-color: #333; font-weight: bold; display: block; padding: 2px 0; }
+        .res-pass { color: #4da6ff; }
+        .res-fail { color: #ff6b6b; }
+        .res-warn { color: #f39c12; }
+        .res-skip { color: #888; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>HARP Adjustment Calculator</h2>
+
+    <fieldset>
+        <legend>0. Spec Setting (Leave blank for no limit)</legend>
+        <div class="grid-4-col">
+            <div class="header-label">Parameter</div>
+            <div class="header-label">Min</div>
+            <div class="header-label">Target</div>
+            <div class="header-label">Max</div>
+
+            <div class="row-label">D1 THK</div>
+            <input type="number" id="spec_d1_min" placeholder="No Limit">
+            <input type="number" id="spec_d1_tgt" placeholder="No Target">
+            <input type="number" id="spec_d1_max" placeholder="No Limit">
+
+            <div class="row-label">D12 THK</div>
+            <input type="number" id="spec_d12_min" placeholder="No Limit">
+            <input type="number" id="spec_d12_tgt" placeholder="No Target">
+            <input type="number" id="spec_d12_max" placeholder="No Limit">
+
+            <div class="row-label">Total THK</div>
+            <input type="number" id="spec_total_min" placeholder="No Limit">
+            <input type="number" id="spec_total_tgt" placeholder="No Target">
+            <input type="number" id="spec_total_max" placeholder="No Limit">
+        </div>
+    </fieldset>
+
+    <fieldset>
+        <legend>1. Current Data (Leave blank to skip)</legend>
+        <div class="grid-3-col">
+            <div class="header-label">Parameter</div>
+            <div class="header-label">S1 Value</div>
+            <div class="header-label">S2 Value</div>
+
+            <div class="row-label">D1 THK</div>
+            <input type="number" id="s1_d1" placeholder="Empty to skip">
+            <input type="number" id="s2_d1" placeholder="Empty to skip">
+
+            <div class="row-label">D12 THK</div>
+            <input type="number" id="s1_d12" placeholder="Empty to skip">
+            <input type="number" id="s2_d12" placeholder="Empty to skip">
+
+            <div class="row-label">Total THK</div>
+            <input type="number" id="s1_total" placeholder="Empty to skip">
+            <input type="number" id="s2_total" placeholder="Empty to skip">
+        </div>
+    </fieldset>
+
+    <fieldset>
+        <legend>2. Adjustment Limits (Input real values, e.g. 0.001)</legend>
+        <div class="grid-3-col">
+            <div class="header-label">Parameter</div>
+            <div class="header-label">Min</div>
+            <div class="header-label">Max</div>
+
+            <div class="row-label">Dep Time</div>
+            <input type="number" id="limit_dep_min">
+            <input type="number" id="limit_dep_max">
+
+            <div class="row-label">TEOS</div>
+            <input type="number" id="limit_teos_min" step="0.001">
+            <input type="number" id="limit_teos_max" step="0.001">
+
+            <div class="row-label">Spacing</div>
+            <input type="number" id="limit_sp_min">
+            <input type="number" id="limit_sp_max">
+
+            <div class="row-label">Temp</div>
+            <input type="number" id="limit_tm_min">
+            <input type="number" id="limit_tm_max">
+        </div>
+    </fieldset>
+
+    <button onclick="calculate()">Calculate Optimal Solution</button>
+
+    <fieldset style="margin-top: 20px;">
+        <legend>Result</legend>
+        <div id="result-area">Please input data and click calculate...</div>
+    </fieldset>
+</div>
+
+<script>
+    // --- 1. Auto-save (LocalStorage) ---
+    const STORAGE_KEY = 'harp_calc_v5_settings'; // New Key
+    const inputIds = [
+        'spec_d1_min', 'spec_d1_max', 'spec_d1_tgt',
+        'spec_d12_min', 'spec_d12_max', 'spec_d12_tgt',
+        'spec_total_min', 'spec_total_max', 'spec_total_tgt',
+        's1_d1', 's2_d1', 's1_d12', 's2_d12', 's1_total', 's2_total',
+        'limit_dep_min', 'limit_dep_max', 'limit_teos_min', 'limit_teos_max',
+        'limit_sp_min', 'limit_sp_max', 'limit_tm_min', 'limit_tm_max'
+    ];
+
+    // Defaults: TEOS now uses real values (e.g., -0.010)
+    const defaults = {
+        'spec_d1_min': 710, 'spec_d1_max': 733, 'spec_d1_tgt': 725,
+        'spec_d12_min': 3600, 'spec_d12_max': 3680, 'spec_d12_tgt': 3650,
+        'spec_total_min': 5480, 'spec_total_max': 5520, 'spec_total_tgt': 5500,
+        'limit_dep_min': -10, 'limit_dep_max': 10,
+        'limit_teos_min': -0.010, 'limit_teos_max': 0.010,
+        'limit_sp_min': -15, 'limit_sp_max': 15,
+        'limit_tm_min': -15, 'limit_tm_max': 15
+    };
+
+    window.onload = function() {
+        loadSettings();
+        inputIds.forEach(id => {
+            document.getElementById(id).addEventListener('change', saveSettings);
+            document.getElementById(id).addEventListener('input', saveSettings);
+        });
+    };
+
+    function saveSettings() {
+        const data = {};
+        inputIds.forEach(id => { data[id] = document.getElementById(id).value; });
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    function loadSettings() {
+        const savedData = localStorage.getItem(STORAGE_KEY);
+        let data = savedData ? JSON.parse(savedData) : {};
+        inputIds.forEach(id => {
+            const el = document.getElementById(id);
+            if (data[id] !== undefined && data[id] !== "") el.value = data[id];
+            else if (!savedData && defaults[id] !== undefined) el.value = defaults[id];
+        });
+    }
+
+    // --- 2. Core Calculation Logic ---
+    function getVal(id) {
+        const val = document.getElementById(id).value.trim();
+        return val === "" ? null : parseFloat(val);
+    }
+
+    // Get Integer Limit (for Dep, Sp, Tm)
+    function getIntLimit(id, defaultVal) {
+        const val = document.getElementById(id).value.trim();
+        return val === "" ? defaultVal : parseInt(val);
+    }
+
+    // Get Float Limit (for TEOS)
+    function getFloatLimit(id, defaultVal) {
+        const val = document.getElementById(id).value.trim();
+        return val === "" ? defaultVal : parseFloat(val);
+    }
+
+    function checkSpec(val, min, max) {
+        if (val === null) return { pass: true, status: "skip", text: "---" };
+        if (min === null && max === null) return { pass: true, status: "skip", text: "---" };
+
+        let pass = true;
+        if (min !== null && val < min) pass = false;
+        if (max !== null && val > max) pass = false;
+
+        return { 
+            pass: pass, 
+            status: pass ? "pass" : "fail", 
+            text: pass ? "OK" : "NG" 
+        };
+    }
+
+    function hasAnyData(dataObj) { return Object.values(dataObj).some(v => v !== null); }
+
+    function optimizeSite(currentVals, globalDeltas, spRange, tmRange, specD1, specD12, specTotal) {
+        if (!hasAnyData(currentVals)) {
+            return { isFail: false, score: 0, params: [0, 0], results: [null, null, null] };
+        }
+
+        let bestMetric = { isFail: true, score: Infinity };
+        let bestParams = [0, 0];
+        let bestResults = [null, null, null];
+
+        for (let sp = spRange[0]; sp <= spRange[1]; sp++) {
+            for (let tm = tmRange[0]; tm <= tmRange[1]; tm++) {
+                
+                let d_d1 = (0.5 * sp) + (4 * tm);
+                let d_d12 = (4 * sp) + (25 * tm);
+                let d_total = (16 * sp) + (50 * tm);
+
+                let new_d1 = currentVals.d1 !== null ? currentVals.d1 + globalDeltas.d1 + d_d1 : null;
+                let new_d12 = currentVals.d12 !== null ? currentVals.d12 + globalDeltas.d12 + d_d12 : null;
+                let new_total = currentVals.total !== null ? currentVals.total + globalDeltas.total + d_total : null;
+
+                let c1 = checkSpec(new_d1, specD1.min, specD1.max).pass;
+                let c2 = checkSpec(new_d12, specD12.min, specD12.max).pass;
+                let c3 = checkSpec(new_total, specTotal.min, specTotal.max).pass;
+
+                let isFail = !(c1 && c2 && c3);
+
+                let score = 0;
+                if (new_d1 !== null && specD1.tgt !== null) score += Math.pow(new_d1 - specD1.tgt, 2);
+                if (new_d12 !== null && specD12.tgt !== null) score += Math.pow(new_d12 - specD12.tgt, 2);
+                if (new_total !== null && specTotal.tgt !== null) score += Math.pow(new_total - specTotal.tgt, 2);
+
+                if (isFail === bestMetric.isFail) {
+                    if (score < bestMetric.score) {
+                        bestMetric = { isFail, score };
+                        bestParams = [sp, tm];
+                        bestResults = [new_d1, new_d12, new_total];
+                    }
+                } else if (!isFail && bestMetric.isFail) {
+                    bestMetric = { isFail, score };
+                    bestParams = [sp, tm];
+                    bestResults = [new_d1, new_d12, new_total];
+                }
+            }
+        }
+        return { isFail: bestMetric.isFail, score: bestMetric.score, params: bestParams, results: bestResults };
+    }
+
+    function calculate() {
+        const resultArea = document.getElementById('result-area');
+        resultArea.innerHTML = "Calculating optimal solution...";
+        saveSettings(); 
+
+        const specD1 = { min: getVal('spec_d1_min'), max: getVal('spec_d1_max'), tgt: getVal('spec_d1_tgt') };
+        const specD12 = { min: getVal('spec_d12_min'), max: getVal('spec_d12_max'), tgt: getVal('spec_d12_tgt') };
+        const specTotal = { min: getVal('spec_total_min'), max: getVal('spec_total_max'), tgt: getVal('spec_total_tgt') };
+
+        const s1Data = { d1: getVal('s1_d1'), d12: getVal('s1_d12'), total: getVal('s1_total') };
+        const s2Data = { d1: getVal('s2_d1'), d12: getVal('s2_d12'), total: getVal('s2_total') };
+
+        // Read Limits (TEOS is now Float)
+        const INT_DEF = 30;
+        const FLOAT_DEF = 0.030; // Default +/- 0.030 if empty
+
+        const depMin = getIntLimit('limit_dep_min', -INT_DEF);
+        const depMax = getIntLimit('limit_dep_max', INT_DEF);
+        
+        // TEOS Limits are read as actual values (e.g. -0.005)
+        const teosMin = getFloatLimit('limit_teos_min', -FLOAT_DEF);
+        const teosMax = getFloatLimit('limit_teos_max', FLOAT_DEF);
+        
+        const spMin = getIntLimit('limit_sp_min', -INT_DEF);
+        const spMax = getIntLimit('limit_sp_max', INT_DEF);
+        const tmMin = getIntLimit('limit_tm_min', -INT_DEF);
+        const tmMax = getIntLimit('limit_tm_max', INT_DEF);
+
+        // Validation
+        if (depMin > depMax || teosMin > teosMax || spMin > spMax || tmMin > tmMax) {
+            resultArea.innerHTML = "<span class='res-fail'>Error: Min limit cannot be greater than Max limit.</span>";
+            return;
+        }
+
+        setTimeout(() => {
+            let bestGlobalMetric = { isFail: true, score: Infinity };
+            let bestGlobalParams = null; 
+            let bestGlobalResults = null; 
+
+            // Convert float limits to integer steps for looping (multiply by 1000)
+            // e.g. -0.005 -> -5 steps
+            const tMinStep = Math.round(teosMin * 1000);
+            const tMaxStep = Math.round(teosMax * 1000);
+
+            for (let dep = depMin; dep <= depMax; dep++) {
+                // Loop through TEOS steps
+                for (let t_step = tMinStep; t_step <= tMaxStep; t_step++) {
+                    
+                    // t_step represents units of 0.001
+                    // Example: t_step = -2 means TEOS = -0.002
+                    
+                    // Calculate Global Impact
+                    // Logic: TEOS -0.001 (decrease) -> D1+2, D12+6, Total+10
+                    // Formula based on 'steps' (where -1 step = -0.001 value):
+                    // g_d1 = -2 * t_step  (e.g., step -1 -> -2*-1 = +2. Correct)
+                    
+                    let g_d1 = -2 * t_step;
+                    let g_d12 = -6 * t_step;
+                    let g_total = (30 * dep) + (-10 * t_step);
+
+                    let globalDeltas = { d1: g_d1, d12: g_d12, total: g_total };
+
+                    let s1Opt = optimizeSite(s1Data, globalDeltas, [spMin, spMax], [tmMin, tmMax], specD1, specD12, specTotal);
+                    let s2Opt = optimizeSite(s2Data, globalDeltas, [spMin, spMax], [tmMin, tmMax], specD1, specD12, specTotal);
+
+                    let totalFail = s1Opt.isFail || s2Opt.isFail;
+                    let totalScore = s1Opt.score + s2Opt.score;
+
+                    if (totalFail === bestGlobalMetric.isFail) {
+                        if (totalScore < bestGlobalMetric.score) {
+                            bestGlobalMetric = { isFail: totalFail, score: totalScore };
+                            bestGlobalParams = [dep, t_step, s1Opt.params[0], s1Opt.params[1], s2Opt.params[0], s2Opt.params[1]];
+                            bestGlobalResults = [s1Opt.results, s2Opt.results];
+                        }
+                    } else if (!totalFail && bestGlobalMetric.isFail) {
+                        bestGlobalMetric = { isFail: totalFail, score: totalScore };
+                        bestGlobalParams = [dep, t_step, s1Opt.params[0], s1Opt.params[1], s2Opt.params[0], s2Opt.params[1]];
+                        bestGlobalResults = [s1Opt.results, s2Opt.results];
+                    }
+                }
+            }
+
+            if (bestGlobalParams) {
+                let [dep, t_step, s1_sp, s1_tm, s2_sp, s2_tm] = bestGlobalParams;
+                let [r1, r2] = bestGlobalResults;
+                let isFail = bestGlobalMetric.isFail;
+
+                // Convert step back to float for display
+                let teosVal = t_step * 0.001;
+                // Add sign for positive numbers
+                let teosStr = (teosVal > 0 ? "+" : "") + teosVal.toFixed(3);
+
+                let html = "";
+                if (!isFail) html += `<span class='res-header res-pass'>✅ Optimal Solution (SUCCESS)</span>`;
+                else html += `<span class='res-header res-warn'>⚠️ Optimal Solution (Limited or Partial NG)</span>`;
+                
+                html += "--------------------------------------------------\n";
+                html += `<span class='res-header'>【 Global Parameters 】</span>`;
+                html += `  ● Dep Time : ${dep > 0 ? '+'+dep : dep} (+30 Total per unit)\n`;
+                html += `  ● TEOS     : ${teosStr}\n\n`;
+
+                const fmtRow = (label, val, min, max) => {
+                    let valStr = val !== null ? val.toFixed(2) : "---";
+                    let check = checkSpec(val, min, max);
+                    
+                    let statusClass = "";
+                    if (val === null) statusClass = "res-skip";
+                    else if (check.status === "pass") statusClass = "res-pass";
+                    else if (check.status === "fail") statusClass = "res-fail";
+                    else statusClass = "res-skip";
+
+                    let statusText = check.text;
+                    if (check.status === "fail") statusText += " !!!";
+                    
+                    let rangeStr = "";
+                    if (min !== null && max !== null) rangeStr = `${min}~${max}`;
+                    else if (min !== null) rangeStr = `> ${min}`;
+                    else if (max !== null) rangeStr = `< ${max}`;
+                    else rangeStr = "---";
+
+                    let labelPad = label.padEnd(10);
+                    let valPad = valStr.padEnd(10);
+                    let statPad = statusText.padEnd(8);
+                    
+                    return `<span class="${statusClass}">${labelPad} | ${valPad} | ${statPad} | ${rangeStr}</span>\n`;
+                };
+
+                html += `<span class='res-header'>【 Site 1 (S1) 】</span>`;
+                html += `  [Adj] Spacing: ${s1_sp > 0 ? '+'+s1_sp : s1_sp} / Temp: ${s1_tm > 0 ? '+'+s1_tm : s1_tm}\n`;
+                html += "Item       | Pred       | Status   | Spec Range\n";
+                html += fmtRow("D1", r1[0], specD1.min, specD1.max);
+                html += fmtRow("D12", r1[1], specD12.min, specD12.max);
+                html += fmtRow("Total", r1[2], specTotal.min, specTotal.max);
+                html += "\n";
+
+                html += `<span class='res-header'>【 Site 2 (S2) 】</span>`;
+                html += `  [Adj] Spacing: ${s2_sp > 0 ? '+'+s2_sp : s2_sp} / Temp: ${s2_tm > 0 ? '+'+s2_tm : s2_tm}\n`;
+                html += "Item       | Pred       | Status   | Spec Range\n";
+                html += fmtRow("D1", r2[0], specD1.min, specD1.max);
+                html += fmtRow("D12", r2[1], specD12.min, specD12.max);
+                html += fmtRow("Total", r2[2], specTotal.min, specTotal.max);
+
+                resultArea.innerHTML = html;
+            } else {
+                resultArea.innerHTML = "<span class='res-fail'>❌ System Error: Cannot calculate.</span>";
+            }
+        }, 50); 
+    }
+</script>
+
+</body>
+</html>
